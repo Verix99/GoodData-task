@@ -11,6 +11,7 @@ import {
   BubbleHoverTrigger,
   Bubble,
 } from "@gooddata/sdk-ui-kit";
+import { Slider } from "../Slider/Slider";
 
 import "@gooddata/sdk-ui-kit/styles/css/main.css";
 import "./ConnectionStringBuilder.css";
@@ -25,6 +26,7 @@ interface ConnectionFormData {
   password: string;
   databaseName: string;
   useSSL: boolean;
+  timeout: number;
 }
 
 interface ConnectionStringBuilderProps {
@@ -43,7 +45,6 @@ const DATABASE_OPTIONS = [
   { label: "Snowflake", value: "Snowflake" },
   { label: "Redshift", value: "Redshift" },
 ];
-
 const INITIAL_FORM_DATA: ConnectionFormData = {
   databaseType: "PostgreSQL",
   host: "",
@@ -52,12 +53,7 @@ const INITIAL_FORM_DATA: ConnectionFormData = {
   password: "",
   databaseName: "",
   useSSL: false,
-};
-
-const validatePort = (portValue: string): boolean => {
-  if (!portValue) return false;
-  const portNum = parseInt(portValue, 10);
-  return !isNaN(portNum) && portNum >= 1 && portNum <= 65535;
+  timeout: 30,
 };
 
 export const ConnectionStringBuilder: React.FC<
@@ -65,9 +61,16 @@ export const ConnectionStringBuilder: React.FC<
 > = ({ isOpen, onClose }) => {
   const [formData, setFormData] =
     useState<ConnectionFormData>(INITIAL_FORM_DATA);
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [isFormValid, setIsFormValid] = useState(false);
+
+  const validatePort = (portValue: string): boolean => {
+    if (!portValue) return false;
+    const portNum = parseInt(portValue, 10);
+    return !isNaN(portNum) && portNum >= 1 && portNum <= 65535;
+  };
 
   useEffect(() => {
     const newErrors: Record<string, string> = {};
@@ -83,6 +86,10 @@ export const ConnectionStringBuilder: React.FC<
         formData.username.trim() !== "",
     );
   }, [formData]);
+
+  const handleBlur = (field: string) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+  };
 
   const connectionString = useMemo((): string => {
     const {
@@ -106,10 +113,6 @@ export const ConnectionStringBuilder: React.FC<
     return `${protocol}://${userPart}@${host}:${port}${dbPart}${sslPart}`;
   }, [formData]);
 
-  const handleBlur = (field: string) => {
-    setTouched((prev) => ({ ...prev, [field]: true }));
-  };
-
   const handleDatabaseTypeChange = (selectedType: DatabaseType) => {
     setFormData((prev) => ({
       ...prev,
@@ -122,11 +125,22 @@ export const ConnectionStringBuilder: React.FC<
     field: keyof ConnectionFormData,
     value: string | number,
   ) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
   };
 
   const handleCheckboxChange = () => {
-    setFormData((prev) => ({ ...prev, useSSL: !prev.useSSL }));
+    setFormData((prev) => ({
+      ...prev,
+      useSSL: !prev.useSSL,
+    }));
+  };
+
+  const handleSave = () => {
+    console.log("Saved Data:", formData);
+    handleClose();
   };
 
   const handleClose = () => {
@@ -134,14 +148,6 @@ export const ConnectionStringBuilder: React.FC<
     setTouched({});
     setErrors({});
     onClose();
-  };
-
-  const handleSave = () => {
-    setTouched({ host: true, username: true, port: true });
-    if (isFormValid) {
-      console.log("Saved Data:", formData);
-      handleClose();
-    }
   };
 
   if (!isOpen) return null;
@@ -233,7 +239,6 @@ export const ConnectionStringBuilder: React.FC<
             <span className="field-error">{errors.port}</span>
           )}
         </div>
-
         <div className="form-section authentication-section">
           <div className="section-title">AUTHENTICATION</div>
 
@@ -275,14 +280,25 @@ export const ConnectionStringBuilder: React.FC<
           />
         </div>
 
-        <div className="form-section">
+        <div className="form-section checkbox-section">
           <Checkbox
             value={formData.useSSL}
             onChange={handleCheckboxChange}
             text="Use SSL Mode"
           />
         </div>
-
+        <div className="form-section">
+          <label className="form-label">CONNECTION TIMEOUT (BONUS)</label>
+          <div className="slider-container">
+            <Slider
+              min={0}
+              max={120}
+              value={formData.timeout}
+              onChange={(val) => handleInputChange("timeout", val)}
+              formatLabel={(v) => `${v}s`}
+            />
+          </div>
+        </div>
         <div className="form-section preview-section">
           <label className="form-label">LIVE PREVIEW</label>
           <div className="live-preview-box">{connectionString}</div>
@@ -291,6 +307,7 @@ export const ConnectionStringBuilder: React.FC<
 
       <div className="dialog-footer">
         <Button value="Cancel" variant="secondary" onClick={handleClose} />
+
         <Button
           value="Save"
           variant="primary"

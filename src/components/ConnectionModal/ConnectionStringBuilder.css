@@ -89,6 +89,10 @@
   background-color: var(--gd-palette-complementary-2, #ebeff4);
 }
 
+.slider-container {
+  width: 50%;
+}
+
 .input-radio-label .gd-checkbox-label-small,
 .input-checkbox-label .gd-checkbox-label-small {
   font-weight: 500;
@@ -103,7 +107,6 @@
   color: var(--gd-palette-complementary-8, #464e56);
   word-break: break-all;
 }
-
 .preview-section {
   margin-bottom: 0px;
 }
